@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sb-template
+spec:
+  selector:
+    app: sb-template
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

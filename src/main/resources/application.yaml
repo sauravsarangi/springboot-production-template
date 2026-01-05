@@ -1,0 +1,48 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: springboot-production-template
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0   # set to 0.1 in real prod
+
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+    # Enable histogram buckets for HTTP server request latency
+    distribution:
+      percentiles-histogram:
+        http:
+          server:
+            requests: true
+
+logging:
+  level:
+    root: INFO
+    com.example.template: INFO
+
+app:
+  correlation:
+    header-name: X-Correlation-Id

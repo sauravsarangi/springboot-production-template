@@ -1,0 +1,17 @@
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <!-- Include MDC fields like traceId/spanId + correlationId -->
+            <includeMdc>true</includeMdc>
+            <includeContext>true</includeContext>
+            <includeStructuredArguments>true</includeStructuredArguments>
+            <customFields>{"service":"springboot-production-template"}</customFields>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="STDOUT"/>
+    </root>
+</configuration>

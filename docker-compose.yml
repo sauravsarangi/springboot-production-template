@@ -1,0 +1,39 @@
+services:
+  app:
+    build: .
+    container_name: sb-template-app
+    ports:
+      - "8080:8089"
+    environment:
+      - SPRING_PROFILES_ACTIVE=local
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: sb-template-prometheus
+    volumes:
+      # Prometheus config
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+      # ✅ Persistent TSDB storage (historical metrics)
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+    ports:
+      - "9090:9090"
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: sb-template-grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus_data:

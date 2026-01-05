@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sb-template
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sb-template
+  template:
+    metadata:
+      labels:
+        app: sb-template
+    spec:
+      containers:
+        - name: sb-template
+          image: your-dockerhub-user/sb-template:0.1.0
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "k8s"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
