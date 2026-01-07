@@ -1,6 +1,6 @@
 # springboot-production-template
 
-Production-ready **Spring Boot 3** template with **OpenAPI/Swagger UI**, **structured JSON logs**, and a complete **observability stack** using **Micrometer + Prometheus + Grafana** — fully runnable via **Docker Compose**.
+Production-ready **Spring Boot 3** template with **OpenAPI/Swagger UI**, **structured JSON logs**, and a complete **observability stack** using **Micrometer + Prometheus + Grafana**,and centralized log analytics via the **ELK stack (Elasticsearch + Logstash + Kibana)** — fully runnable via **Docker Compose**.
 
 ---
 
