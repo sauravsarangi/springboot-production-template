@@ -1,9 +1,11 @@
+version: "3.8"
+
 services:
   app:
     build: .
     container_name: sb-template-app
     ports:
-      - "8080:8089"
+      - "8080:8089"          # host:container
     environment:
       - SPRING_PROFILES_ACTIVE=local
 
@@ -11,10 +13,7 @@ services:
     image: prom/prometheus:latest
     container_name: sb-template-prometheus
     volumes:
-      # Prometheus config
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-
-      # ✅ Persistent TSDB storage (historical metrics)
       - prometheus_data:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
@@ -32,8 +31,67 @@ services:
       - "3000:3000"
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
     depends_on:
       - prometheus
 
+  # -----------------------
+  # ELK stack (logs)
+  # -----------------------
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.12.2
+    container_name: sb-template-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false     # local dev only
+      - xpack.security.enrollment.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.12.2
+    container_name: sb-template-kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.12.2
+    container_name: sb-template-logstash
+    ports:
+      - "5044:5044" # beats input
+      - "9600:9600" # logstash monitoring API (optional)
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+    depends_on:
+      - elasticsearch
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.12.2
+    container_name: sb-template-filebeat
+    user: root
+    command: ["--strict.perms=false"]
+    volumes:
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+
+      # Read Docker container logs (stdout/stderr)
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+      # Persist Filebeat registry so it doesn't resend everything on restart
+      - filebeat_data:/usr/share/filebeat/data
+    depends_on:
+      - logstash
+
 volumes:
   prometheus_data:
+  grafana_data:
+  elasticsearch_data:
+  filebeat_data:

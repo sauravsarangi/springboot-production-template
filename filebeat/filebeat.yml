@@ -1,0 +1,33 @@
+# filebeat/filebeat.yml
+filebeat.inputs:
+  - type: container
+    enabled: true
+    paths:
+      - /var/lib/docker/containers/*/*.log
+
+    # Docker JSON log wrapper -> Filebeat "container" input extracts the "log" field into "message"
+    processors:
+      # Attach docker.container.name, image, labels, etc.
+      - add_docker_metadata:
+          host: "unix:///var/run/docker.sock"
+
+      # Keep only your Spring Boot app logs (avoid ingesting Prometheus/Grafana/ELK logs)
+      - drop_event:
+          when:
+            not:
+              equals:
+                docker.container.name: "sb-template-app"
+
+      # Add a couple consistent fields (optional but useful)
+      - add_fields:
+          target: ""
+          fields:
+            env: "local"
+            stack: "sb-template"
+
+# Send to Logstash (matches your docker-compose service name + port)
+output.logstash:
+  hosts: ["logstash:5044"]
+
+# Reduce noise
+logging.level: info
